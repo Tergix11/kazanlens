@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Админ-панель{% endblock %}
+
+{% block content %}
+<section class="admin-header">
+    <div class="container">
+        <h1><i class="fas fa-cog"></i> Панель администратора</h1>
+        <p>Управление заказами и товарами · KazanLens</p>
+    </div>
+</section>
+
+<section class="admin-section">
+    <div class="container">
+        <div class="admin-tabs">
+            <button class="tab-btn active" data-tab="stats">
+                <i class="fas fa-chart-line"></i> Статистика
+            </button>
+            <button class="tab-btn" data-tab="orders">
+                <i class="fas fa-truck"></i> Заказы
+            </button>
+            <button class="tab-btn" data-tab="products">
+                <i class="fas fa-box"></i> Товары
+            </button>
+            <!-- ИСПРАВЛЕНО: добавлена вкладка Сообщения -->
+            <button class="tab-btn" data-tab="messages">
+                <i class="fas fa-envelope"></i> Сообщения
+                <span id="unreadBadge" style="display:none;background:#ef4444;color:#fff;border-radius:50%;padding:1px 6px;font-size:.75rem;margin-left:4px;"></span>
+            </button>
+        </div>
+
+        <!-- Статистика -->
+        <div class="tab-content active" id="statsTab">
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-shopping-cart"></i></div>
+                    <div class="stat-number" id="totalOrders">—</div>
+                    <div class="stat-label">Всего заказов</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-ruble-sign"></i></div>
+                    <div class="stat-number" id="totalRevenue">—</div>
+                    <div class="stat-label">Выручка</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+                    <div class="stat-number" id="activeOrders">—</div>
+                    <div class="stat-label">Активных заказов</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-camera"></i></div>
+                    <div class="stat-number" id="productsCount">—</div>
+                    <div class="stat-label">Товаров в каталоге</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Заказы -->
+        <div class="tab-content" id="ordersTab">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>№ Заказа</th>
+                            <th>Клиент</th>
+                            <th>Телефон</th>
+                            <th>Даты</th>
+                            <th>Сумма</th>
+                            <th>Статус</th>
+                            <th>Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTable">
+                        <tr><td colspan="7" style="text-align:center; color:var(--gray);">Загрузка...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Товары -->
+        <div class="tab-content" id="productsTab">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Фото</th>
+                            <th>Название</th>
+                            <th>Категория</th>
+                            <th>Цена/день</th>
+                            <th>Статус</th>
+                            <th>Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTable">
+                        <tr><td colspan="7" style="text-align:center; color:var(--gray);">Загрузка...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ИСПРАВЛЕНО: вкладка Сообщения (данные из БД) -->
+        <div class="tab-content" id="messagesTab">
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Имя</th>
+                            <th>Телефон</th>
+                            <th>Сообщение</th>
+                            <th>Дата</th>
+                        </tr>
+                    </thead>
+                    <tbody id="messagesTable">
+                        <tr><td colspan="4" style="text-align:center; color:var(--gray);">Загрузка...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const API = {
+    stats:        "{{ url_for('admin_stats') }}",
+    orders:       "{{ url_for('admin_orders') }}",
+    products:     "{{ url_for('admin_products') }}",
+    messages:     "{{ url_for('admin_messages') }}",
+    orderStatus:  (id) => `/api/admin/orders/${id}/status`,
+    productStock: (id) => `/api/admin/products/${id}/stock`,
+    productPhoto: (id) => `/api/admin/products/${id}/photo`,
+};
+</script>
+<!-- Скрытый input для загрузки фото -->
+<input type="file" id="photoInput" accept="image/*" style="display:none">
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Контакты{% endblock %}
+
+{% block content %}
+<section style="background:var(--primary);padding:40px 0;text-align:center;color:white;">
+    <div class="container">
+        <h1>Контакты</h1>
+        <p>Мы в центре Казани</p>
+    </div>
+</section>
+
+<section class="contacts-section">
+    <div class="container">
+        <div class="contacts-grid">
+            <div class="contact-info">
+                <div class="contact-card">
+                    <div class="contact-icon"><i class="fas fa-map-marker-alt"></i></div>
+                    <div><h3>Адрес</h3><p>г. Казань, ул. Баумана, 15</p></div>
+                </div>
+                <div class="contact-card">
+                    <div class="contact-icon"><i class="fas fa-phone-alt"></i></div>
+                    <div><h3>Телефон</h3><p>+7 (843) 200-00-01</p></div>
+                </div>
+                <div class="contact-card">
+                    <div class="contact-icon"><i class="fas fa-envelope"></i></div>
+                    <div><h3>Email</h3><p>info@kazanlens.ru</p></div>
+                </div>
+                <div class="contact-card">
+                    <div class="contact-icon"><i class="fas fa-clock"></i></div>
+                    <div><h3>Режим работы</h3><p>Пн–Пт: 10:00–21:00<br>Сб–Вс: 11:00–19:00</p></div>
+                </div>
+            </div>
+
+            <div class="contact-form">
+                <h3>Свяжитесь с нами</h3>
+                <!-- ИСПРАВЛЕНО: добавлен CSRF-токен; данные теперь сохраняются в БД -->
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="text"  name="name"    placeholder="Ваше имя"  required>
+                    <input type="tel"   name="phone"   placeholder="Телефон"   required>
+                    <textarea name="message" placeholder="Ваш вопрос" rows="4" required></textarea>
+                    <button type="submit" class="btn btn-primary">Отправить</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="map">
+            <iframe
+                src="https://yandex.ru/map-widget/v1/?ll=49.122,55.796&z=16&pt=49.122,55.796,pm2rdm"
+                width="100%" height="300" frameborder="0" allowfullscreen>
+            </iframe>
+        </div>
+    </div>
+</section>
+{% endblock %}

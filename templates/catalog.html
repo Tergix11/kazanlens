@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Каталог{% endblock %}
+
+{% block content %}
+<section style="background:var(--primary);padding:40px 0;text-align:center;color:white;">
+    <div class="container">
+        <h1>Каталог техники</h1>
+        <p>{{ products|length }} позиций профессионального оборудования в Казани</p>
+    </div>
+</section>
+
+<!-- Фильтры по категориям -->
+<section style="background:white; padding:20px 0; border-bottom:1px solid var(--border);">
+    <div class="container">
+        <div class="catalog-filters">
+            <a href="{{ url_for('catalog') }}"
+               class="filter-btn {% if not current_category %}active{% endif %}">
+                Всё
+            </a>
+            {% for key, label in [
+                ('camera','📷 Камеры'),
+                ('lens','🔍 Объективы'),
+                ('stabilizer','⚙️ Стабилизаторы'),
+                ('light','💡 Освещение'),
+                ('audio','🎤 Звук'),
+                ('drone','🚁 Дроны')
+            ] %}
+            <a href="{{ url_for('catalog', category=key) }}"
+               class="filter-btn {% if current_category == key %}active{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Сетка товаров -->
+<section style="padding:40px 0;">
+    <div class="container">
+        {% if products %}
+        <div class="products-grid">
+            {% for product in products %}
+            <div class="product-card {% if not product.in_stock %}out-of-stock{% endif %}">
+                <div class="product-image">
+                    {% if product.image_url %}
+                        <img src="{{ product.image_url }}" alt="{{ product.name }}" style="width:100%;height:100%;object-fit:cover;border-radius:12px 12px 0 0;">
+                    {% else %}
+                        {{ product.image_emoji }}
+                    {% endif %}
+                </div>
+                <div class="product-info">
+                    <div class="product-category">
+                        {% set cat_map = {
+                            'camera':'📷 Камеры','lens':'🔍 Объективы',
+                            'stabilizer':'⚙️ Стабилизаторы','light':'💡 Освещение',
+                            'audio':'🎤 Звук','drone':'🚁 Дроны'
+                        } %}
+                        {{ cat_map.get(product.category, product.category) }}
+                    </div>
+                    <h3 class="product-title">{{ product.name }}</h3>
+                    <p class="product-description">{{ product.description }}</p>
+                    <div class="product-price">{{ product.price|int }} ₽ <small>/ день</small></div>
+                    <div class="product-deposit">Залог: {{ product.deposit|int }} ₽</div>
+                    <div class="stock-row">
+                        {% if product.in_stock %}
+                            <span class="in-stock-badge">✓ В наличии</span>
+                            <button class="add-to-cart"
+                                onclick="addToCart({{ product.id }}, '{{ product.name }}', {{ product.price }}, {{ product.deposit }}, '{{ product.image_emoji }}')">
+                                В корзину
+                            </button>
+                        {% else %}
+                            <span class="no-stock-badge">✗ Нет в наличии</span>
+                            <button class="add-to-cart" disabled style="background:#ccc;cursor:not-allowed;">Недоступно</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align:center; padding:60px; color:var(--gray);">
+            <i class="fas fa-search" style="font-size:3rem; margin-bottom:15px;"></i>
+            <p>Товары не найдены</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

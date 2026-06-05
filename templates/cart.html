@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Корзина{% endblock %}
+
+{% block content %}
+<section class="cart-header">
+    <div class="container">
+        <h1>Корзина</h1>
+        <p>Проверьте выбранное оборудование</p>
+    </div>
+</section>
+
+<section class="cart-section">
+    <div class="container">
+        <div class="cart-layout">
+            <!-- Позиции корзины -->
+            <div class="cart-items" id="cartItems">
+                <div class="empty-cart">
+                    <i class="fas fa-shopping-cart" style="font-size:2rem; color:var(--gray); display:block; margin-bottom:10px;"></i>
+                    Корзина пуста. Перейдите в <a href="{{ url_for('catalog') }}">каталог</a>
+                </div>
+            </div>
+
+            <!-- Итоги -->
+            <div class="cart-summary">
+                <h3>Детали заказа</h3>
+                <div class="summary-row"><span>Аренда:</span><span id="subtotal">0 ₽</span></div>
+                <div class="summary-row"><span>Залог:</span><span id="deposit">0 ₽</span></div>
+                <div class="summary-row total"><span>Итого:</span><span id="total">0 ₽</span></div>
+                <button class="btn btn-primary" id="checkoutBtn" style="width:100%;margin-top:15px;">
+                    Оформить заказ
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Модальное окно оформления заказа -->
+<div id="checkoutModal" class="modal">
+    <div class="modal-content">
+        <span class="close" id="closeModal">&times;</span>
+        <h2>Оформление заказа</h2>
+        <form id="orderForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Имя</label>
+                    <input type="text" id="orderName" required
+                           value="{{ session['user']['name'] if session.get('user') else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>Телефон</label>
+                    <input type="tel" id="orderPhone" required
+                           value="{{ session['user']['phone'] if session.get('user') else '' }}">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="orderEmail"
+                       value="{{ session['user']['email'] if session.get('user') else '' }}">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Дата начала</label>
+                    <input type="date" id="startDate" required>
+                </div>
+                <div class="form-group">
+                    <label>Дата окончания</label>
+                    <input type="date" id="endDate" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Комментарий</label>
+                <textarea id="comment" rows="2" placeholder="Например, нужна доставка..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Отправить заявку</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const IS_LOGGED_IN = {{ 'true' if session.get('user') else 'false' }};
+const LOGIN_URL    = "{{ url_for('login') }}";
+const ORDER_URL    = "{{ url_for('place_order') }}";
+const PROFILE_URL  = "{{ url_for('profile') }}";
+</script>
+<script src="{{ url_for('static', filename='js/cart.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}KazanLens{% endblock %} | Аренда фото-видео техники</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+
+<!-- ─── Шапка ─────────────────────────────────────────────── -->
+<header class="header">
+    <nav class="nav container">
+        <a class="logo" href="{{ url_for('index') }}">
+            <i class="fas fa-camera-retro"></i>
+            <span>Kazan<span class="logo-highlight">Lens</span></span>
+            {% if session.get('user') and session['user']['role'] == 'admin' %}
+                <span class="city-badge">Админ</span>
+            {% else %}
+                <span class="city-badge">Казань</span>
+            {% endif %}
+        </a>
+
+        <div class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></div>
+
+        <ul class="nav-menu" id="navMenu">
+            <li><a href="{{ url_for('index') }}"   {% if request.endpoint=='index'   %}class="active"{% endif %}>Главная</a></li>
+            <li><a href="{{ url_for('catalog') }}" {% if request.endpoint=='catalog' %}class="active"{% endif %}>Каталог</a></li>
+            <li><a href="{{ url_for('contacts') }}"{% if request.endpoint=='contacts'%}class="active"{% endif %}>Контакты</a></li>
+            {% if session.get('user') and session['user']['role'] == 'admin' %}
+            <li><a href="{{ url_for('admin') }}"   {% if request.endpoint=='admin'   %}class="active"{% endif %}><i class="fas fa-cog"></i> Админ</a></li>
+            {% endif %}
+        </ul>
+
+        {% if session.get('user') %}
+        <div class="user-menu">
+            <span>{{ session['user']['name'] }}</span>
+            <a href="{{ url_for('profile') }}"><i class="fas fa-user"></i></a>
+            <a href="{{ url_for('logout') }}" title="Выйти"><i class="fas fa-sign-out-alt" style="color:var(--danger)"></i></a>
+        </div>
+        {% else %}
+        <div class="auth-buttons" id="authButtons">
+            <a href="{{ url_for('login') }}"    class="btn-login">Вход</a>
+            <a href="{{ url_for('register') }}" class="btn-register">Регистрация</a>
+        </div>
+        {% endif %}
+
+        <div class="cart-icon">
+            <a href="{{ url_for('cart') }}">
+                <i class="fas fa-shopping-cart"></i>
+                <span class="cart-count" id="cartCount">0</span>
+            </a>
+        </div>
+    </nav>
+</header>
+
+<!-- ─── Flash-уведомления ─────────────────────────────────── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="flash-msg flash-{{ category }}">
+          {{ message }}
+          <button onclick="this.parentElement.remove()">✕</button>
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+<!-- ─── Основной контент ──────────────────────────────────── -->
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<!-- ─── Подвал ───────────────────────────────────────────── -->
+<footer class="footer">
+    <div class="container">
+        <div class="footer-content">
+            <div class="footer-section">
+                <div class="logo" style="color:white; margin-bottom:10px;">
+                    <i class="fas fa-camera-retro"></i> KazanLens
+                </div>
+                <p>Аренда фото-видео техники в Казани</p>
+            </div>
+            <div class="footer-section">
+                <h4>Контакты</h4>
+                <p><i class="fas fa-phone"></i> +7 (843) 200-00-01</p>
+                <p><i class="fas fa-envelope"></i> info@kazanlens.ru</p>
+                <p><i class="fas fa-map-marker-alt"></i> г. Казань, ул. Баумана, 15</p>
+            </div>
+            <div class="footer-section">
+                <h4>Режим работы</h4>
+                <p>Пн–Пт: 10:00 – 21:00</p>
+                <p>Сб–Вс: 11:00 – 19:00</p>
+            </div>
+        </div>
+        <div class="footer-bottom"><p>&copy; 2026 KazanLens</p></div>
+    </div>
+</footer>
+
+<!-- ─── Уведомление (JS) ──────────────────────────────────── -->
+<div id="jsNotification" class="notification" style="display:none"></div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
