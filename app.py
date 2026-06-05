@@ -29,25 +29,31 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-# ─── Конфигурация MySQL (Railway env vars) ───────────────────────────────────
-def _env(key1, key2, default=''):
-    return os.environ.get(key1) or os.environ.get(key2) or default
-
-DB_CONFIG = {
-    'host':        _env('MYSQL_HOST',     'MYSQLHOST',     'localhost'),
-    'port':    int(_env('MYSQL_PORT',     'MYSQLPORT',     '3306')),
-    'user':        _env('MYSQL_USER',     'MYSQLUSER',     'root'),
-    'password':    _env('MYSQL_PASSWORD', 'MYSQLPASSWORD', '123456789'),
-    'database':    _env('MYSQL_DATABASE', 'MYSQLDATABASE', 'kazanlens'),
-    'charset': 'utf8mb4',
-    'cursorclass': pymysql.cursors.DictCursor,
-    # БАГ 2 исправлен: autocommit=False — управляем транзакциями вручную
-    'autocommit': False,
-}
-
 def get_db():
-    """Получить соединение с БД"""
-    return pymysql.connect(**DB_CONFIG)
+    """Универсальное подключение к БД"""
+    # 1. Railway: используем DATABASE_URL (самый надёжный способ)
+    database_url = os.environ.get('DATABASE_URL')
+    if database_url:
+        # Пример: mysql://user:password@host:port/dbname
+        return pymysql.connect(
+            uri=database_url,
+            charset='utf8mb4',
+            cursorclass=pymysql.cursors.DictCursor,
+            autocommit=False
+        )
+
+    # 2. Альтернатива — отдельные переменные Railway
+    db_config = {
+        'host': os.environ.get('MYSQL_HOST') or os.environ.get('MYSQLHOST') or 'localhost',
+        'port': int(os.environ.get('MYSQL_PORT') or os.environ.get('MYSQLPORT') or 3306),
+        'user': os.environ.get('MYSQL_USER') or os.environ.get('MYSQLUSER') or 'root',
+        'password': os.environ.get('MYSQL_PASSWORD') or os.environ.get('MYSQLPASSWORD') or '',
+        'database': os.environ.get('MYSQL_DATABASE') or os.environ.get('MYSQLDATABASE') or 'kazanlens',
+        'charset': 'utf8mb4',
+        'cursorclass': pymysql.cursors.DictCursor,
+        'autocommit': False,
+    }
+    return pymysql.connect(**db_config)
 
 # ─── CSRF-защита ─────────────────────────────────────────────────────────────
 # БАГ 3 исправлен: генерируем CSRF-токен в сессии и проверяем на POST-запросах
