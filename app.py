@@ -36,11 +36,11 @@ def _env(key1, key2, default=''):
 def get_db():
     """Получить соединение с БД"""
     config = {
-        'host':        _env('MYSQL_HOST',     'MYSQLHOST',     'localhost'),
-        'port':    int(_env('MYSQL_PORT',     'MYSQLPORT',     '3306')),
-        'user':        _env('MYSQL_USER',     'MYSQLUSER',     'root'),
-        'password':    _env('MYSQL_PASSWORD', 'MYSQLPASSWORD', ''),
-        'database':    _env('MYSQL_DATABASE', 'MYSQLDATABASE', 'kazanlens'),
+        'host':        os.environ.get('MYSQL_HOST') or os.environ.get('MYSQLHOST'),
+        'port':    int(os.environ.get('MYSQL_PORT') or os.environ.get('MYSQLPORT') or 3306),
+        'user':        os.environ.get('MYSQL_USER') or os.environ.get('MYSQLUSER'),
+        'password':    os.environ.get('MYSQL_PASSWORD') or os.environ.get('MYSQLPASSWORD') or '',
+        'database':    os.environ.get('MYSQL_DATABASE') or os.environ.get('MYSQLDATABASE'),
         'charset': 'utf8mb4',
         'cursorclass': pymysql.cursors.DictCursor,
         'autocommit': False,
