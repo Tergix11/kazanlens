@@ -13,10 +13,9 @@ from datetime import datetime, date
 import time
 import os
 import secrets
-from urllib.parse import urlparse
 
 app = Flask(__name__)
-# БАГ 1 исправлен: используем стойкий секрет из env
+# БАГ 1 исправлен: используем стойкий секрет из env; генерируем случайный если не задан
 app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
 
 # ─── Конфигурация загрузки файлов ────────────────────────────────────────────
@@ -30,37 +29,27 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-# ─── Конфигурация MySQL (исправлено для Railway) ─────────────────────────────
-def get_db():
-    """Универсальное подключение к БД для Railway"""
-    # 1. Основной способ — DATABASE_URL от Railway
-    database_url = os.environ.get('DATABASE_URL')
-    if database_url:
-        url = urlparse(database_url)
-        return pymysql.connect(
-            host=url.hostname,
-            port=url.port or 3306,
-            user=url.username,
-            password=url.password,
-            database=url.path.strip('/'),
-            charset='utf8mb4',
-            cursorclass=pymysql.cursors.DictCursor,
-            autocommit=False
-        )
+# ─── Конфигурация MySQL (Railway env vars) ───────────────────────────────────
+def _env(key1, key2, default=''):
+    return os.environ.get(key1) or os.environ.get(key2) or default
 
-    # 2. Запасной вариант — отдельные переменные
-    return pymysql.connect(
-        host=os.environ.get('MYSQL_HOST') or os.environ.get('MYSQLHOST') or 'localhost',
-        port=int(os.environ.get('MYSQL_PORT') or os.environ.get('MYSQLPORT') or 3306),
-        user=os.environ.get('MYSQL_USER') or os.environ.get('MYSQLUSER') or 'root',
-        password=os.environ.get('MYSQL_PASSWORD') or os.environ.get('MYSQLPASSWORD') or '',
-        database=os.environ.get('MYSQL_DATABASE') or os.environ.get('MYSQLDATABASE') or 'kazanlens',
-        charset='utf8mb4',
-        cursorclass=pymysql.cursors.DictCursor,
-        autocommit=False
-    )
+def get_db():
+    """Получить соединение с БД"""
+    config = {
+        'host':        _env('MYSQL_HOST',     'MYSQLHOST',     'localhost'),
+        'port':    int(_env('MYSQL_PORT',     'MYSQLPORT',     '3306')),
+        'user':        _env('MYSQL_USER',     'MYSQLUSER',     'root'),
+        'password':    _env('MYSQL_PASSWORD', 'MYSQLPASSWORD', ''),
+        'database':    _env('MYSQL_DATABASE', 'MYSQLDATABASE', 'kazanlens'),
+        'charset': 'utf8mb4',
+        'cursorclass': pymysql.cursors.DictCursor,
+        'autocommit': False,
+    }
+    return pymysql.connect(**config)
 
 # ─── CSRF-защита ─────────────────────────────────────────────────────────────
+# БАГ 3 исправлен: генерируем CSRF-токен в сессии и проверяем на POST-запросах
+
 def generate_csrf_token():
     if 'csrf_token' not in session:
         session['csrf_token'] = secrets.token_hex(32)
@@ -125,6 +114,7 @@ def catalog():
     return render_template('catalog.html', products=products, current_category=category)
 
 # ─── Контакты ────────────────────────────────────────────────────────────────
+# БАГ 4 исправлен: сохраняем сообщение в БД + CSRF
 @app.route('/contacts', methods=['GET', 'POST'])
 def contacts():
     if request.method == 'POST':
@@ -275,6 +265,7 @@ def cart():
     return render_template('cart.html')
 
 # ─── Оформление заказа (API) ─────────────────────────────────────────────────
+# БАГ 5 исправлен: явная транзакция — оба INSERT атомарны
 @app.route('/api/order', methods=['POST'])
 @login_required
 def place_order():
@@ -324,8 +315,9 @@ def place_order():
                       (order_id, product_id, product_name, quantity, price)
                     VALUES (%s,%s,%s,%s,%s)
                 """, (order_id, item['id'], item['name'], item['quantity'], item['price']))
+        # Оба INSERT в одной транзакции
         db.commit()
-    except Exception:
+    except Exception as e:
         db.rollback()
         return jsonify({'error': 'Ошибка при создании заказа. Попробуйте снова.'}), 500
     finally:
@@ -373,6 +365,7 @@ def admin_stats():
             active = cur.fetchone()['active']
             cur.execute("SELECT COUNT(*) AS cnt FROM products")
             products_count = cur.fetchone()['cnt']
+            # Сообщения из контактной формы
             cur.execute("SELECT COUNT(*) AS msgs FROM messages WHERE is_read=0")
             unread_msgs = cur.fetchone()['msgs']
     finally:
@@ -477,6 +470,7 @@ def admin_messages():
         with db.cursor() as cur:
             cur.execute("SELECT * FROM messages ORDER BY created_at DESC")
             msgs = cur.fetchall()
+            # Помечаем все как прочитанные
             cur.execute("UPDATE messages SET is_read=1 WHERE is_read=0")
         db.commit()
     finally:
@@ -499,6 +493,7 @@ def upload_product_photo(product_id):
 
     ext = file.filename.rsplit('.', 1)[1].lower()
     filename = f'product_{product_id}.{ext}'
+    # Удаляем старые фото этого товара (другое расширение)
     for old_ext in ALLOWED_EXTENSIONS:
         old_path = os.path.join(app.config['UPLOAD_FOLDER'], f'product_{product_id}.{old_ext}')
         if os.path.exists(old_path) and old_ext != ext:
@@ -537,6 +532,7 @@ def delete_product_photo(product_id):
             cur.execute("SELECT image_url FROM products WHERE id=%s", (product_id,))
             row = cur.fetchone()
         if row and row['image_url']:
+            # Удаляем файл с диска
             disk_path = os.path.join(os.path.dirname(__file__), row['image_url'].lstrip('/'))
             if os.path.exists(disk_path):
                 os.remove(disk_path)
